@@ -70,7 +70,7 @@ public final class GravityLeashRenderUtil {
                 double dot = (localMovement.x * localLook.x + localMovement.z * localLook.z)
                     / Math.sqrt(movementLength * lookLength);
                 double sign = localMovement.x * localLook.z - localMovement.z * localLook.x;
-                zRotation = (float)(Math.signum(sign) * Math.acos(Mth.clamp(dot, -1.0, 1.0)));
+                zRotation = (float)(Math.signum(sign) * Math.acos(Math.clamp(dot, -1.0, 1.0)));
             }
             return new Vec3(xOffset, -0.11, 0.85)
                 .zRot(-zRotation)

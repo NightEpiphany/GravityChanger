@@ -51,9 +51,6 @@ public abstract class EntityMixin implements GravityMovementEntity, SableCollisi
     private Vec3 gravitychanger$lastMoveDelta = Vec3.ZERO;
 
     @Unique
-    private Vec3 gravitychanger$lastMoveMovement = Vec3.ZERO;
-
-    @Unique
     private boolean gravitychanger$sableCollisionSupport;
 
     @Unique
@@ -135,14 +132,6 @@ public abstract class EntityMixin implements GravityMovementEntity, SableCollisi
     private Vec3 collide(final Vec3 movement) {
         throw new AssertionError();
     }
-
-    @Shadow
-    protected abstract void checkFallDamage(
-        final double ya,
-        final boolean onGround,
-        final BlockState onState,
-        final BlockPos pos
-    );
 
     @Shadow
     private void restituteMovementAfterCollisions(final BlockState effectState, final boolean xCollision, final boolean zCollision, final Vec3 movement) {
@@ -395,8 +384,7 @@ public abstract class EntityMixin implements GravityMovementEntity, SableCollisi
         final Operation<Vec3> operation
     ) {
         this.gravitychanger$lastMoveDelta = movement;
-        this.gravitychanger$lastMoveMovement = operation.call(entity, movement);
-        return this.gravitychanger$lastMoveMovement;
+        return operation.call(entity, movement);
     }
 
     @Redirect(
@@ -430,15 +418,20 @@ public abstract class EntityMixin implements GravityMovementEntity, SableCollisi
         return gravityDirection == Direction.DOWN ? movement : RotationUtil.vecPlayerToWorld(movement, gravityDirection);
     }
 
-    @Redirect(
+    @WrapOperation(
         method = "applyGravity",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/phys/Vec3;add(DDD)Lnet/minecraft/world/phys/Vec3;"
+            target = "Lnet/minecraft/world/entity/Entity;addDeltaMovement(DDD)V"
         )
     )
-    private Vec3 gravitychanger$applyDirectionalGravity(final Vec3 movement, final double x, final double y, final double z) {
-        Entity entity = (Entity)(Object)this;
+    private void gravitychanger$applyDirectionalGravity(
+        final Entity entity,
+        final double xd,
+        final double yd,
+        final double zd,
+        final Operation<Void> operation
+    ) {
         Entity gravitySource = entity;
         if (entity instanceof Projectile projectile
             && projectile.getOwner() instanceof Mob owner
@@ -447,10 +440,12 @@ public abstract class EntityMixin implements GravityMovementEntity, SableCollisi
         }
 
         if (GravityDirectionUtil.getGravityDirection(gravitySource) == Direction.DOWN) {
-            return movement.add(x, GravityDirectionUtil.scaleGravity(gravitySource, y), z);
+            operation.call(entity, xd, GravityDirectionUtil.scaleGravity(gravitySource, yd), zd);
+            return;
         }
 
-        return movement.add(GravityDirectionUtil.getGravityVector(gravitySource, Math.abs(y)));
+        Vec3 gravity = GravityDirectionUtil.getGravityVector(gravitySource, Math.abs(yd));
+        operation.call(entity, gravity.x, gravity.y, gravity.z);
     }
 
     @Redirect(
@@ -539,50 +534,65 @@ public abstract class EntityMixin implements GravityMovementEntity, SableCollisi
         return RotationUtil.vecPlayerToWorld(localScaledMovement, gravityDirection);
     }
 
-    @Redirect(
-        method = "move",
+    @WrapOperation(
+        method = "applyEffectsFromBlocks(Ljava/util/List;Z)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/Entity;checkFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"
+            target = "Lnet/minecraft/world/entity/Entity;updateFallDistanceAndCheckFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"
         )
     )
     private void gravitychanger$checkFallDamageWithLocalMovement(
         final Entity entity,
         final double ya,
         final boolean onGround,
-        final BlockState onState,
-        final BlockPos pos
+        final BlockState state,
+        final BlockPos pos,
+        final Operation<Void> operation,
+        final List<?> movements,
+        final boolean applyMovementEffects
     ) {
         Direction gravityDirection = GravityDirectionUtil.getGravityDirection(entity);
-        double localY = gravityDirection == Direction.DOWN
-            ? ya
-            : RotationUtil.vecWorldToPlayer(this.gravitychanger$lastMoveMovement, gravityDirection).y;
-        this.checkFallDamage(localY * GravityDirectionUtil.getFallDistanceScale(entity), onGround, onState, pos);
+        double localY = ya;
+        if (gravityDirection != Direction.DOWN) {
+            double movementX = 0.0;
+            double movementY = 0.0;
+            double movementZ = 0.0;
+            for (Object movementRecord : movements) {
+                EntityMovementAccessor movement = (EntityMovementAccessor)movementRecord;
+                Vec3 delta = movement.gravitychanger$getTo().subtract(movement.gravitychanger$getFrom());
+                movementX += delta.x;
+                movementY += delta.y;
+                movementZ += delta.z;
+            }
+
+            localY = RotationUtil.vecWorldToPlayer(movementX, movementY, movementZ, gravityDirection).y;
+        }
+
+        operation.call(entity, localY * GravityDirectionUtil.getFallDistanceScale(entity), onGround, state, pos);
     }
 
-    @Redirect(
-        method = "doCheckFallDamage",
+    @WrapOperation(
+        method = "updateFallDistanceAndCheckFallDamageForClientControlledEntity(Lnet/minecraft/world/phys/Vec3;Z)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/Entity;checkFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"
+            target = "Lnet/minecraft/world/entity/Entity;updateFallDistanceAndCheckFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"
         )
     )
     private void gravitychanger$doCheckFallDamageWithLocalMovement(
         final Entity entity,
-        final double ya,
+        final double movementY,
         final boolean onGround,
-        final BlockState onState,
+        final BlockState state,
         final BlockPos pos,
-        final double xa,
-        final double originalYa,
-        final double za,
+        final Operation<Void> operation,
+        final Vec3 movement,
         final boolean originalOnGround
     ) {
         Direction gravityDirection = GravityDirectionUtil.getGravityDirection(entity);
         double localY = gravityDirection == Direction.DOWN
-            ? ya
-            : RotationUtil.vecWorldToPlayer(xa, originalYa, za, gravityDirection).y;
-        this.checkFallDamage(localY * GravityDirectionUtil.getFallDistanceScale(entity), onGround, onState, pos);
+            ? movementY
+            : RotationUtil.vecWorldToPlayer(movement, gravityDirection).y;
+        operation.call(entity, localY * GravityDirectionUtil.getFallDistanceScale(entity), onGround, state, pos);
     }
 
     @Unique

@@ -113,7 +113,7 @@ public final class GravityCoreTransitionHandler {
         }
 
         syncGravityDirectionBeforeTeleport(entity);
-        level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.METAL_FALL, entity.getSoundSource(), 1.0F, 0.5F);
+        SoundEvents.METAL.fallSound().ifPresent(soundEventHolder -> level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), soundEventHolder, entity.getSoundSource(), 1.0F, 0.5F));
         moveEntity(entity, targetPosition, targetMovement, targetRotation);
         entity.setYBodyRot(targetBodyRotation);
         entity.setYHeadRot(targetHeadRotation);
@@ -176,7 +176,7 @@ public final class GravityCoreTransitionHandler {
         }
 
         syncGravityDirectionBeforeTeleport(entity);
-        level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.METAL_FALL, entity.getSoundSource(), 1.0F, 0.5F);
+        SoundEvents.METAL.fallSound().ifPresent(soundEventHolder -> level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), soundEventHolder, entity.getSoundSource(), 1.0F, 0.5F));
         moveEntity(entity, targetPosition, targetMovement, targetRotation);
         entity.setYBodyRot(targetBodyRotation);
         entity.setYHeadRot(targetHeadRotation);

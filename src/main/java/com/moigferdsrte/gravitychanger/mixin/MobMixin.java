@@ -5,8 +5,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.moigferdsrte.gravitychanger.entity.ai.DirectionalGroundPathNavigation;
 import com.moigferdsrte.gravitychanger.entity.ai.DirectionalMobAiUtil;
 import com.moigferdsrte.gravitychanger.util.GravityDirectionUtil;
+import com.moigferdsrte.gravitychanger.util.RotationUtil;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
@@ -73,6 +77,40 @@ public abstract class MobMixin {
             && (!(this.navigation instanceof DirectionalGroundPathNavigation directional)
                 || directional.gravityDirection() != gravityDirection)) {
             this.navigation = this.gravitychanger$newDirectionalNavigation(mob, gravityDirection);
+        }
+    }
+
+    @Inject(
+        method = "serverAiStep",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/ai/control/LookControl;tick()V",
+            shift = At.Shift.AFTER
+        )
+    )
+    private void gravitychanger$updateNonStandardLookControl(final CallbackInfo ci) {
+        Mob mob = (Mob)(Object)this;
+        Direction gravityDirection = GravityDirectionUtil.getGravityDirection(mob);
+        LookControl lookControl = mob.getLookControl();
+        if (gravityDirection == Direction.DOWN
+            || lookControl instanceof StandardLookControl
+            || !lookControl.isLookingAtTarget()) {
+            return;
+        }
+
+        Vec3 localDelta = RotationUtil.vecWorldToPlayer(
+            lookControl.getWantedPosition().subtract(mob.getEyePosition()),
+            gravityDirection
+        );
+        double horizontalDistance = Math.sqrt(localDelta.x * localDelta.x + localDelta.z * localDelta.z);
+        if (Math.abs(localDelta.x) > 1.0E-5F || Math.abs(localDelta.z) > 1.0E-5F) {
+            float targetYaw = (float)(Mth.atan2(localDelta.z, localDelta.x) * 180.0F / Math.PI) - 90.0F;
+            mob.setYHeadRot(lookControl.rotateTowards(mob.getYHeadRot(), targetYaw, mob.getHeadRotSpeed()));
+        }
+
+        if (Math.abs(localDelta.y) > 1.0E-5F || Math.abs(horizontalDistance) > 1.0E-5F) {
+            float targetPitch = (float)(-(Mth.atan2(localDelta.y, horizontalDistance) * 180.0F / Math.PI));
+            mob.setXRot(lookControl.rotateTowards(mob.getXRot(), targetPitch, mob.getMaxHeadXRot()));
         }
     }
 

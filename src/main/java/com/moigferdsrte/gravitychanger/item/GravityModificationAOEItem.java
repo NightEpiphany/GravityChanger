@@ -70,7 +70,7 @@ public class GravityModificationAOEItem extends ModifiableGravityItem {
 
     private boolean canAffect(final Player player, final LivingEntity target) {
         return target.isAlive()
-            && !target.is(player)
+            && !target.is(player.getType())
             && target.distanceToSqr(player) <= RADIUS_SQUARED
             && !target.getType().builtInRegistryHolder().is(ModEntityTags.GRAVITY_FIXED);
     }

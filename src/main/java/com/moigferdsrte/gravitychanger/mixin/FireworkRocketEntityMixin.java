@@ -17,17 +17,19 @@ public abstract class FireworkRocketEntityMixin {
         method = "tick",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V"
+            target = "Lnet/minecraft/world/entity/LivingEntity;addDeltaMovement(DDD)V"
         )
     )
     private void gravitychanger$applyDirectionalElytraBoost(
         final LivingEntity entity,
-        final Vec3 vanillaMovement,
+        final double xd,
+        final double yd,
+        final double zd,
         final Operation<Void> operation
     ) {
         Direction gravityDirection = GravityDirectionUtil.getGravityDirection(entity);
         if (gravityDirection == Direction.DOWN) {
-            operation.call(entity, vanillaMovement);
+            operation.call(entity, xd, yd, zd);
             return;
         }
 
@@ -36,6 +38,7 @@ public abstract class FireworkRocketEntityMixin {
             entity.getLookAngle(),
             gravityDirection
         );
-        operation.call(entity, movement);
+        Vec3 boost = movement.subtract(entity.getDeltaMovement());
+        operation.call(entity, boost.x, boost.y, boost.z);
     }
 }

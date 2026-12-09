@@ -17,11 +17,11 @@ public final class CapeAnimationUtil {
     ) {
         double forwardX = Mth.sin(bodyRotation * (float)(Math.PI / 180.0));
         double forwardZ = -Mth.cos(bodyRotation * (float)(Math.PI / 180.0));
-        state.capeFlap = Mth.clamp((float)localCloakDelta.y * 10.0F, -6.0F, 32.0F);
+        state.capeFlap = Math.clamp((float)localCloakDelta.y * 10.0F, -6.0F, 32.0F);
         state.capeLean = (float)(localCloakDelta.x * forwardX + localCloakDelta.z * forwardZ) * 100.0F;
-        state.capeLean = Mth.clamp(state.capeLean * (1.0F - state.fallFlyingScale()), 0.0F, 150.0F);
+        state.capeLean = Math.clamp(state.capeLean * (1.0F - state.fallFlyingScale()), 0.0F, 150.0F);
         state.capeLean2 = (float)(localCloakDelta.x * forwardZ - localCloakDelta.z * forwardX) * 100.0F;
-        state.capeLean2 = Mth.clamp(state.capeLean2, -20.0F, 20.0F);
+        state.capeLean2 = Math.clamp(state.capeLean2, -20.0F, 20.0F);
         state.capeFlap += Mth.sin(walkDistance * 6.0F) * 32.0F * bob;
     }
 }

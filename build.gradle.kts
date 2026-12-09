@@ -38,12 +38,12 @@ dependencies {
 	implementation("maven.modrinth:cloth-config:${providers.gradleProperty("cloth_config_version").get()}")
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	// Sable
-    implementation(":sable-fabric-26.3:3.0.0")
+    compileOnly(":sable-fabric-26.3:3.0.0")
 	implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
 	implementation("maven.modrinth:jade:${providers.gradleProperty("jade_version").get()}")
-	implementation("mezz.jei:jei-${providers.gradleProperty("jei_version").get()}")
+	compileOnly("mezz.jei:jei-${providers.gradleProperty("jei_version").get()}")
 	// Mezz config
-	implementation("maven.modrinth:7tEfOcA7:7KlSXRjC")
+	compileOnly("maven.modrinth:7tEfOcA7:26GXFp06")
 	compileOnly("curse.maven:immersive-portal-1511174:8937391")
 	testImplementation(platform("org.junit:junit-bom:5.13.4"))
 	testImplementation("org.junit.jupiter:junit-jupiter")

@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.NonNull;
 
@@ -21,7 +22,7 @@ public class GravityCoreBlock extends Block {
     public static final BooleanProperty ENABLE = BooleanProperty.create("enabled");
 
     public GravityCoreBlock(Properties properties) {
-        super(properties.mapColor(DyeColor.BLACK).strength(8.5F, 16.0F).requiresCorrectToolForDrops());
+        super(properties.mapColor(MapColor.COLOR_BLACK).strength(8.5F, 16.0F).requiresCorrectToolForDrops());
         this.registerDefaultState(this.stateDefinition.any().setValue(ENABLE, true));
     }
 

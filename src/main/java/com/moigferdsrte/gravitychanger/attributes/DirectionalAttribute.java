@@ -1,7 +1,6 @@
 package com.moigferdsrte.gravitychanger.attributes;
 
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 
 public class DirectionalAttribute extends RangedAttribute {
@@ -23,7 +22,7 @@ public class DirectionalAttribute extends RangedAttribute {
     }
 
     public static Direction toDirection(final double value) {
-        int id = Mth.clamp((int)Math.round(value), 0, Direction.values().length - 1);
+        int id = Math.clamp((int)Math.round(value), 0, Direction.values().length - 1);
         return Direction.from3DDataValue(id);
     }
 }

@@ -42,6 +42,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+@SuppressWarnings("all")
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin extends Entity {
     @Unique
@@ -174,9 +175,9 @@ public abstract class LivingEntityMixin extends Entity {
     )
     private void gravitychanger$checkDirectionalLineOfSight(
         final Entity target,
-        final ClipContext.Block blockMode,
-        final ClipContext.Fluid fluidMode,
-        final double targetEyeY,
+        final ClipContext.Block blockCollidingContext,
+        final ClipContext.Fluid fluidCollidingContext,
+        final double eyeHeight,
         final CallbackInfoReturnable<Boolean> cir
     ) {
         LivingEntity observer = (LivingEntity)(Object)this;
@@ -198,7 +199,7 @@ public abstract class LivingEntityMixin extends Entity {
         }
 
         HitResult.Type result = observer.level().clip(
-            new ClipContext(from, to, blockMode, fluidMode, observer)
+            new ClipContext(from, to, blockCollidingContext, fluidCollidingContext, observer)
         ).getType();
         cir.setReturnValue(result == HitResult.Type.MISS);
     }
@@ -405,28 +406,52 @@ public abstract class LivingEntityMixin extends Entity {
         entity.addDeltaMovement(gravityDirection == Direction.DOWN ? momentum : RotationUtil.vecPlayerToWorld(momentum, gravityDirection));
     }
 
-    @Redirect(
+    @WrapOperation(
         method = "goDownInWater",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/phys/Vec3;add(DDD)Lnet/minecraft/world/phys/Vec3;"
+            target = "Lnet/minecraft/world/entity/LivingEntity;addDeltaMovement(DDD)V"
         )
     )
-    private Vec3 gravitychanger$goDownInLocalWater(final Vec3 movement, final double x, final double y, final double z) {
+    private void gravitychanger$goDownInLocalWater(
+        final LivingEntity entity,
+        final double x,
+        final double y,
+        final double z,
+        final Operation<Void> operation
+    ) {
         Direction gravityDirection = GravityDirectionUtil.getGravityDirection(this);
-        return gravityDirection == Direction.DOWN ? movement.add(x, y, z) : movement.add(RotationUtil.vecPlayerToWorld(x, y, z, gravityDirection));
+        if (gravityDirection == Direction.DOWN) {
+            operation.call(entity, x, y, z);
+            return;
+        }
+
+        Vec3 worldMovement = RotationUtil.vecPlayerToWorld(x, y, z, gravityDirection);
+        operation.call(entity, worldMovement.x, worldMovement.y, worldMovement.z);
     }
 
-    @Redirect(
+    @WrapOperation(
         method = "jumpInLiquid",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/phys/Vec3;add(DDD)Lnet/minecraft/world/phys/Vec3;"
+            target = "Lnet/minecraft/world/entity/LivingEntity;addDeltaMovement(DDD)V"
         )
     )
-    private Vec3 gravitychanger$jumpInLocalLiquid(final Vec3 movement, final double x, final double y, final double z) {
+    private void gravitychanger$jumpInLocalLiquid(
+        final LivingEntity entity,
+        final double x,
+        final double y,
+        final double z,
+        final Operation<Void> operation
+    ) {
         Direction gravityDirection = GravityDirectionUtil.getGravityDirection(this);
-        return gravityDirection == Direction.DOWN ? movement.add(x, y, z) : movement.add(RotationUtil.vecPlayerToWorld(x, y, z, gravityDirection));
+        if (gravityDirection == Direction.DOWN) {
+            operation.call(entity, x, y, z);
+            return;
+        }
+
+        Vec3 worldMovement = RotationUtil.vecPlayerToWorld(x, y, z, gravityDirection);
+        operation.call(entity, worldMovement.x, worldMovement.y, worldMovement.z);
     }
 
     @Redirect(
